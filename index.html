@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notenbuch</title>
+<meta name="claude:search" content="Ein digitales Notenbuch für Lehrkräfte: Klassen anlegen, schriftliche und mündliche Leistungen pro Halbjahr erfassen, Bereiche gewichten und Endnoten automatisch berechnen, in Noten 1–6 oder Punkten 0–15. Dazu Notenspiegel, Punkte-Rechner mit Notenschlüssel, Mitarbeit per Plus und Minus, Fehlzeiten, Sitzplan, Notenverlauf pro Person und ein Übergabe-Bogen zum Drucken. Ruhiges Apple-ähnliches Design in dunklem Grün und Braun; auch Notenrechner, Notenverwaltung oder Lehrerkalender genannt.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4d3a">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notenbuch">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, präzise, wie eine gut gemachte Apple-App – nichts Lautes.
+   IDEA: das Notenbuch der Lehrkraft als aufgeräumte App mit Karten und Ansichten.
+   PICTURE: die Notentabelle selbst, oben, mit großen Endnoten am rechten Rand.
+   COLOUR and TYPE: kühles Hellgrau, weiße Karten, dunkles Grün führt, dunkles Braun begleitet; SF/Inter.
+   LAYOUT: durchscheinende Leiste mit Klassen, Kopfkarte, Ansichten-Umschalter, Inhalt, Hinweise. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#0e0e10);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#98989d);--line:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));--fill:light-dark(rgba(0,0,0,.04),rgba(255,255,255,.06));--green:light-dark(#1f4d3a,#6fb593);--brown:light-dark(#4a3426,#c9a183);--gs:light-dark(rgba(31,77,58,.09),rgba(111,181,147,.14));--bs:light-dark(rgba(74,52,38,.09),rgba(201,161,131,.14));--warn:light-dark(#b3261e,#ff8a80);--ws:light-dark(rgba(179,38,30,.08),rgba(255,138,128,.12));--on:light-dark(#fff,#0e0e10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:0 16px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--green) 55%,transparent);outline-offset:2px}
+.pri{background:var(--green);color:var(--on);font-weight:600}.pri:hover{filter:brightness(1.1)}.sec{background:var(--gs);color:var(--green);font-weight:600}.ghost{color:var(--mut)}.ghost:hover{background:var(--fill)}
+.danger{background:var(--warn)!important;color:#fff!important}
+.card{background:var(--card);border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.04)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}.scroll{overflow-x:auto}.hint{font-size:13px;color:var(--mut);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.logo i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--green),var(--brown));display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px}
+.tabs{display:flex;gap:4px;padding:3px;background:var(--fill);border-radius:12px;overflow-x:auto;flex:1 1 auto;max-width:max-content}
+.tabs button{min-height:36px;padding:0 14px;border-radius:9px;white-space:nowrap;font-size:15px;color:var(--mut)}
+.tabs button[aria-current=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.st{margin-left:auto;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
+html.app .top{-webkit-app-region:drag;app-region:drag}html.app .top button,html.app .top nav{-webkit-app-region:no-drag;app-region:no-drag}html.app.mac .top .wrap{padding-left:max(88px,4vw)}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}.st.off::before{background:var(--brown)}
+</style>
+<header class="top"><div class="wrap">
+  <div class="logo"><i>N</i>Notenbuch</div>
+  <nav class="tabs" id="tabs" aria-label="Klassen"></nav>
+  <button class="sec" data-act="addclass">+ Klasse</button>
+  <button class="pri" id="inst" hidden></button>
+  <span class="st off" id="st">Lädt …</span>
+</div></header>
+
+<style>
+main{padding-block:28px 60px;display:grid;gap:18px}#cls{display:grid;gap:18px}
+.head{padding:24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
+.cn{font-size:clamp(28px,4.4vw,42px);font-weight:700;letter-spacing:-.03em;border:0;background:none;width:100%;padding:2px 0;border-bottom:2px solid transparent;border-radius:0}
+.cn:hover,.cn:focus{border-bottom-color:var(--line);outline:0}
+.meta{display:flex;gap:22px;flex-wrap:wrap;margin-top:10px;color:var(--mut);font-size:14px}.meta b{display:block;color:var(--ink);font-size:20px;font-weight:600;letter-spacing:-.01em}
+.hr{display:grid;gap:10px;justify-items:end}.acts{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end}.acts button{font-size:14px;min-height:38px;padding:0 12px}
+.seg{display:inline-flex;padding:3px;background:var(--fill);border-radius:12px;flex-wrap:wrap}
+.seg button{min-height:36px;padding:0 14px;border-radius:9px;font-size:14px;color:var(--mut);white-space:nowrap}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.vbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.loc.due{background:var(--ws);color:var(--warn)}.loc b{font-weight:600}
+.demo{padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--bs);color:var(--brown);border-radius:16px;font-size:15px}.demo span{flex:1 1 280px}
+@media(max-width:600px){#wsum{order:3;flex-basis:100%}}
+@media(max-width:700px){.head{grid-template-columns:1fr}.hr{justify-items:start}.acts{justify-content:flex-start}}
+</style>
+<main class="wrap" id="app">
+<div class="demo" id="demo" hidden><span>Das ist eine Beispielklasse mit erfundenen Namen. Probier alles aus – gespeichert wird sie erst, wenn du etwas änderst.</span><button class="sec" data-act="addclass">Eigene Klasse anlegen</button><button class="ghost" data-act="dropdemo">Beispiel entfernen</button></div>
+<div class="demo loc" id="loc" hidden><span id="loct"></span><button class="pri" data-act="backup">Sicherung herunterladen</button></div>
+<section class="card" id="emptyc" hidden><div class="empty"><h3>Noch keine Klasse</h3><p>Leg deine erste Klasse an und trag die Namen ein.</p><button class="pri" data-act="addclass">+ Klasse anlegen</button></div></section>
+
+<div id="cls">
+<section class="card head">
+  <div><input class="cn" id="cname" aria-label="Klassenname">
+    <div class="meta"><div><b id="mS">0</b>Schüler:innen</div><div><b id="mL">0</b>Leistungen</div><div><b id="mA">–</b>Klassenschnitt</div></div></div>
+  <div class="hr">
+    <div class="seg" role="group" aria-label="Notensystem" id="sys"><button data-act="sys" data-v="noten">Noten 1–6</button><button data-act="sys" data-v="punkte">Punkte 0–15</button></div>
+    <div class="acts"><button class="ghost" data-act="key">Notenschlüssel</button><button class="ghost" data-act="copyclass">Klasse kopieren</button><button class="ghost" data-act="handover">Übergabe-Bogen</button></div>
+  </div>
+</section>
+
+<div class="vbar">
+  <div class="seg" id="vt" role="group" aria-label="Ansicht"><button data-act="tab" data-v="noten">Noten</button><button data-act="tab" data-v="mit">Mitarbeit</button><button data-act="tab" data-v="fehl">Fehlzeiten</button><button data-act="tab" data-v="sitz">Sitzplan</button></div>
+  <div class="seg" id="hv" role="group" aria-label="Zeitraum"><button data-act="hv" data-v="1">1. Halbjahr</button><button data-act="hv" data-v="2">2. Halbjahr</button><button data-act="hv" data-v="J">Schuljahr</button></div>
+</div>
+
+<style>
+.warn{padding:16px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ws)}.warn h3{font-size:15px;color:var(--warn);margin-right:6px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;background:var(--card);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line)}
+.chip b{color:var(--warn)}.chip.sel{background:var(--green);color:var(--on);border-color:var(--green)}
+.wt{padding:22px 24px;display:grid;gap:14px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row h2{font-size:20px;flex:1}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--fill)}.bar i{transition:width .3s}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cat{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:var(--fill);border-radius:14px}
+.cat .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.cat input{border:0;background:none;padding:8px 4px;font-size:16px;border-radius:8px}.cat input:focus{background:var(--card);outline:0}
+.cat .nm{flex:1;font-weight:600}.cat .w{width:58px;text-align:right}.cat small{color:var(--mut);font-size:13px}
+.x{min-height:36px;width:36px;padding:0;color:var(--mut);font-size:20px;border-radius:10px}.x:hover{background:var(--card);color:var(--warn)}
+</style>
+<div id="vN" style="display:grid;gap:18px">
+<section class="card warn" id="warn" hidden></section>
+<section class="card wt">
+  <div class="row"><h2>Gewichtung</h2><span class="hint" id="wsum"></span><button class="sec" data-act="addcat">+ Bereich</button></div>
+  <div class="bar" id="bar"></div><div class="cats" id="cats"></div>
+</section>
+
+<style>
+.tc{padding:8px 0 0;overflow:hidden}
+.tb{padding:14px 20px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tb h2{font-size:20px;margin-right:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+th,td{padding:0 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+thead th{font-weight:600;font-size:13px;color:var(--mut);height:36px;background:var(--card)}
+th.cg{color:var(--ink);font-size:14px;border-bottom:2px solid var(--c);padding-top:6px}
+th.nm,td.nm{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;padding-left:20px;min-width:170px;border-right:1px solid var(--line)}
+td.nm button{padding:0 8px;margin-left:-8px;text-align:left;font-weight:500;min-height:40px;border-radius:8px}td.nm button:hover{background:var(--fill)}
+.nd{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brown);margin-left:6px;vertical-align:middle}
+th button{min-height:34px;padding:2px 8px;border-radius:8px;font-weight:600;color:var(--ink);font-size:14px;line-height:1.15}th button:hover{background:var(--fill)}
+th small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.gi{width:54px;height:40px;margin:3px 0;text-align:center;border:1px solid transparent;background:var(--fill);border-radius:10px;font-size:16px;font-variant-numeric:tabular-nums}
+.gi:focus{background:var(--card);border-color:var(--green);outline:0}.gi.bad,.pi.bad{border-color:var(--warn)!important;color:var(--warn)}
+td.av{color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px;background:var(--fill);min-width:56px}
+td.fin,th.fin{position:sticky;right:0;background:var(--card);border-left:1px solid var(--line);min-width:96px}
+td.fin b{font-size:22px;font-weight:700;color:var(--green);letter-spacing:-.02em}td.fin small{color:var(--mut);font-size:13px;margin-left:6px;font-variant-numeric:tabular-nums}
+td.fin.w b{color:var(--warn)}
+tfoot td{color:var(--mut);font-size:13px;height:40px;font-variant-numeric:tabular-nums;border-bottom:0}tfoot td.nm{font-weight:600}
+.empty{padding:40px 20px 48px;text-align:center;color:var(--mut)}.empty h3{color:var(--ink);font-size:22px;margin-bottom:6px}.empty p{margin:0 0 18px}
+</style>
+<section class="card tc">
+  <div class="tb"><h2 id="tbh">Noten</h2>
+    <button class="pri" data-act="addtask">+ Leistung</button><button class="sec" data-act="addstu">+ Schüler:innen</button>
+    <button class="ghost" data-act="sort">A–Z</button><button class="ghost" data-act="csv">CSV exportieren</button></div>
+  <div class="scroll" id="tbl"></div>
+</section>
+</div>
+
+<style>
+.vc{padding:20px 0 8px;overflow:hidden}.vc .ctl{padding:0 20px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}.vc h2{font-size:20px;margin-right:auto}
+.inl{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.inl input{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--fill);color:var(--ink)}.inl input[type=number]{width:70px}
+.tg{min-height:40px;width:44px;padding:0;border-radius:10px;background:var(--fill);font-weight:700;font-size:18px;color:var(--mut)}
+.tg[aria-pressed=true].p{background:var(--green);color:var(--on)}.tg[aria-pressed=true].o{background:var(--brown);color:var(--on)}.tg[aria-pressed=true].m{background:var(--warn);color:#fff}
+.tg.t{width:auto;padding:0 12px;font-size:14px}.tg[aria-pressed=true].e{background:var(--brown);color:var(--on)}.tg[aria-pressed=true].u{background:var(--warn);color:#fff}
+.vt td{height:52px}.vt td.l{text-align:left;color:var(--mut);font-size:13px;white-space:normal;min-width:140px}.vt .grp{display:flex;gap:6px;justify-content:center}
+.vt td.big{font-size:20px;font-weight:700;color:var(--green)}.vt td.big.w{color:var(--warn)}
+</style>
+<section class="card vc" id="vM">
+  <div class="ctl"><h2>Mitarbeit</h2><label class="inl">Stunde vom<input type="date" id="md"></label><button class="pri" data-act="oraapply">Als Note übernehmen</button></div>
+  <p class="hint" style="padding:0 20px 12px">Pro Stunde ein Tipp: <b>+</b> stark beteiligt, <b>o</b> solide, <b>–</b> kaum beteiligt. Daraus entsteht über den Notenschlüssel ein Vorschlag.</p>
+  <div class="scroll" id="mt"></div>
+</section>
+<section class="card vc" id="vF">
+  <div class="ctl"><h2>Fehlzeiten</h2><label class="inl">Datum<input type="date" id="fd"></label><label class="inl">Stunden<input type="number" id="fh" min="1" max="10" step="1"></label></div>
+  <p class="hint" style="padding:0 20px 12px">Tippe E (entschuldigt) oder U (unentschuldigt) für den gewählten Tag. Nochmal tippen nimmt den Eintrag zurück.</p>
+  <div class="scroll" id="ft"></div>
+</section>
+
+<style>
+.sp{padding:20px;display:grid;gap:14px}
+.board{background:var(--bs);color:var(--brown);border-radius:12px;text-align:center;font-size:13px;font-weight:600;padding:8px;max-width:60%;margin:0 auto;width:100%}
+.sg{display:grid;gap:8px}
+.seat{min-height:68px;border-radius:14px;border:1.5px dashed var(--line);color:var(--mut);font-size:20px;display:grid;place-items:center;padding:0;position:relative;background:none}
+.seat.on{border:0;background:var(--fill);color:var(--ink)}.seat.on>button:first-child{width:100%;height:100%;min-height:68px;padding:6px 8px;font-size:13px;font-weight:600;line-height:1.2;display:grid;place-content:center;gap:2px;overflow-wrap:anywhere}
+.seat.on b{font-size:18px;color:var(--green)}.seat.on b.w{color:var(--warn)}
+.seat .x{position:absolute;top:2px;right:2px;min-height:26px;width:26px;font-size:16px}
+.seat.drop,.seat:hover{border-color:var(--green)}
+.un{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:600px){.seat.on>button:first-child{font-size:11px}.seat .x{display:none}}
+</style>
+<section class="card sp" id="vS">
+  <div class="row"><h2>Sitzplan</h2><label class="inl">Reihen<input type="number" id="sr" min="1" max="10"></label><label class="inl">Plätze je Reihe<input type="number" id="sc" min="1" max="10"></label><button class="ghost" data-act="seatclear">Plan leeren</button></div>
+  <p class="hint">Tippe unten einen Namen an und dann einen Platz. Am Computer kannst du Namen auch ziehen. Ein Tipp auf eine besetzte Bank öffnet den Notenverlauf.</p>
+  <div class="board">Tafel · Pult</div>
+  <div class="sg" id="sg"></div>
+  <div class="un" id="su"></div>
+</section>
+</div>
+
+<style>
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.foot .card{padding:20px 22px}.foot h3{font-size:16px;margin-bottom:8px}.foot p{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.foot .row button,.foot .row label{min-height:38px!important;padding:0 12px!important;font-size:15px}.foot code{background:var(--fill);padding:1px 6px;border-radius:6px;font-size:13px;color:var(--ink)}.foot .row{margin-top:10px;gap:8px}
+</style>
+<section class="foot">
+  <div class="card"><h3>So trägst du Noten ein</h3><p>Noten: <code>2</code>, <code>2+</code> (= 1,7), <code>2-</code> (= 2,3) oder <code>2,5</code>. Punkte: <code>0</code> bis <code>15</code>. Mit Enter geht es zur nächsten Person.</p><p>Ein Klick auf einen Namen zeigt Verlauf und Notizen, ein Klick auf eine Leistung den Notenspiegel und den Punkte-Rechner.</p></div>
+  <div class="card"><h3>So wird gerechnet</h3><p>In jedem Bereich zählt der gewichtete Schnitt der Leistungen, die Endnote gewichtet die Bereiche nach deinen Prozenten. Bereiche ohne Noten fallen raus. „Schuljahr“ rechnet alle Leistungen beider Halbjahre zusammen.</p><p>Die gerundete Note ist ein Vorschlag, die pädagogische Entscheidung bleibt bei dir.</p></div>
+  <div class="card"><h3>Sicherung</h3><p id="sectxt">Deine Daten sind nur für dich sichtbar. Lade trotzdem ab und zu eine Sicherung herunter und kläre mit der Schule, wo Notendaten liegen dürfen.</p>
+    <div class="row"><button class="sec" data-act="backup">Sicherung laden</button><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="ghost" data-act="delclass" style="color:var(--warn)">Klasse löschen</button></div></div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;padding:0;width:min(460px,calc(100vw - 28px));background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.3)}
+dialog.wide{width:min(880px,calc(100vw - 28px))}
+dialog::backdrop{background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
+dialog form{padding:24px;display:grid;gap:14px}dialog h3{font-size:20px}
+dialog label{display:grid;gap:6px;font-size:13px;color:var(--mut);font-weight:500}
+dialog input,dialog select,dialog textarea{font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--fill);color:var(--ink);width:100%}
+dialog textarea{min-height:110px;resize:vertical}
+dialog label.ck{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink)}dialog .ck input{width:20px;height:20px;accent-color:var(--green)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.db{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.lk{color:var(--warn);justify-self:start;padding:0;min-height:32px;font-size:14px}
+.sh{display:flex;gap:10px;flex-wrap:wrap}.sh div{background:var(--fill);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--mut)}
+.sh b{display:block;font-size:24px;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.sh b.w{color:var(--warn)}.sh .main{background:var(--gs)}.sh .main b{color:var(--green)}
+.fig{position:relative;height:280px;margin-top:4px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.fig text{font-size:12px;fill:var(--mut);font-family:inherit}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:16px;height:3px;border-radius:2px}
+.nv{min-height:40px;width:40px;padding:0;font-size:22px;color:var(--mut);border-radius:10px}.nv:hover{background:var(--fill)}
+.spg{display:grid;gap:6px}.spr{display:grid;grid-template-columns:64px 1fr 30px;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.spr small{font-weight:400;color:var(--mut);font-size:11px;margin-left:4px}.spr i{height:14px;background:var(--fill);border-radius:7px;overflow:hidden}.spr i b{display:block;height:100%;border-radius:7px}.spr em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.kg input{padding:8px;text-align:right}
+.pt th,.pt td{padding:0 4px}.pt input{width:56px;padding:8px 4px;text-align:center;margin:3px 0}.pt td.nm{min-width:130px;padding-left:4px}
+</style>
+<dialog id="dlg"><form id="dlgf" method="dialog"><h3 id="dlgt"></h3><div id="dlgb" style="display:grid;gap:12px"></div><div class="db"><button type="button" class="ghost" id="dlgx">Abbrechen</button><button class="pri" id="dlgok">OK</button></div></form></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dd=s=>s?s.slice(8,10)+'.'+s.slice(5,7)+'.':'';
+const fmt=(x,d=2)=>x==null||!Number.isFinite(x)?'–':x.toFixed(d).replace('.',',');
+const LS='notenbuch.v1',LSC='notenbuch.cur',LSB='notenbuch.bak';
+let mode='pending';
+const COLS=['var(--green)','var(--brown)','#8a9a5b','#a67c52','#5b7f8a','#7a6a58'];
+const KEY=[95,90,85,80,75,70,65,60,55,50,45,40,33,27,20];
+const NT=['6','5-','5','5+','4-','4','4+','3-','3','3+','2-','2','2+','1-','1','1+'];
+const NP=[6,5,5,5,4,4,4,3,3,3,2,2,2,1,1,1];
+const RANGE={1:'15–13',2:'12–10',3:'9–7',4:'6–4',5:'3–1',6:'0'};
+const S={classes:[],cur:null,tab:'noten',hv:{},md:today(),fd:today(),fh:1,sel:null,noteDirty:false};
+let db=null,uid=null,dl=null,onOk=null,ro=null,shown=null,P=null;
+const cur=()=>S.classes.find(c=>c.id===S.cur);
+
+const hjOf=d=>{if(!d)return 1;const m=+d.slice(5,7);return m>=2&&m<=7?2:1};
+const view=c=>S.hv[c.id]||String(hjOf(today()));
+const tsOf=c=>{const v=view(c);return v==='J'?c.tasks:c.tasks.filter(t=>String(t.hj)===v)};
+const inV=(c,d)=>{const v=view(c);return v==='J'||String(hjOf(d))===v};
+const hjName=v=>v==='J'?'Schuljahr':v+'. Halbjahr';
+function fix(c){c.tasks.forEach(t=>{if(!t.hj)t.hj=hjOf(t.date);if(!(t.w>0))t.w=1});c.stu.forEach(s=>s.note??='');c.pts??={};c.ora??={};c.abs??={};c.seat??={r:5,c:6,map:{}};c.key??=KEY.slice();c.tend??=true;c.g??={};return c}
+function newClass(name,sys){return fix({id:rid(),name,sys:sys||'noten',created:Date.now(),upd:0,cats:[{id:rid(),name:'Schriftlich',w:50},{id:rid(),name:'Mündlich',w:50}],stu:[],tasks:[],g:{}})}
+function demo(){
+  const c=newClass('8b · Geschichte');c.demo=true;const [s,m]=c.cats;m.w=40;const o={id:rid(),name:'Sonstiges',w:10};c.cats.push(o);
+  c.tasks=[{id:rid(),name:'KA 1',cat:s.id,w:1,date:'2026-09-24',hj:1},{id:rid(),name:'KA 2',cat:s.id,w:1,date:'2026-11-19',hj:1},{id:rid(),name:'Mitarbeit Sep–Okt',cat:m.id,w:1,date:'2026-10-30',hj:1},{id:rid(),name:'Mitarbeit Nov',cat:m.id,w:1,date:'2026-11-30',hj:1},{id:rid(),name:'Referat',cat:o.id,w:1,date:'2026-12-03',hj:1}];
+  const n=['Amelie Brandt','Jonas Celik','Lea Hoffmann','Mats Kühn','Noah Petrović','Sophie Weber'];
+  const d=[['2','2-','2+','2','1-'],['3-','4+','3','3-','3'],['1-','2+','1','1-','2+'],['4','5+','4-','4','3-'],['2-','3+','2','2-','2'],['3+','2-','2-','2','1']];
+  const om=[['+','+','o'],['o','-','o'],['+','+','+'],['-','o','-'],['o','+','o'],['+','o','+']],od=['2026-12-01','2026-12-03','2026-12-08'];
+  c.stu=n.map(x=>({id:rid(),name:x,note:''}));c.stu[3].note='Elterngespräch angeboten, meldet sich bis Ende Dezember.';
+  c.stu.forEach((st,i)=>{c.g[st.id]={};c.tasks.forEach((t,j)=>c.g[st.id][t.id]=d[i][j]);c.ora[st.id]=od.map((x,k)=>({d:x,v:om[i][k]}));c.seat.map[`${i<3?0:1}-${(i%3)*2+1}`]=st.id});
+  c.abs[c.stu[1].id]=[{d:'2026-11-12',h:2,e:true}];c.abs[c.stu[3].id]=[{d:'2026-10-08',h:1,e:false},{d:'2026-12-02',h:2,e:true}];
+  return c}
+
+function parse(v,sys){
+  v=String(v??'').trim().replace(',','.');if(!v)return null;
+  if(sys==='punkte'){if(!/^\d{1,2}(\.\d+)?$/.test(v))return NaN;const n=+v;return n<=15?n:NaN}
+  const m=v.match(/^([1-6])\s*([+-])$/);if(m)return Math.min(6,+m[1]+(m[2]==='+'?-.3:.3));
+  if(!/^[1-6](\.\d+)?$/.test(v))return NaN;const n=+v;return n<=6?n:NaN}
+function calc(c,sid,ts=tsOf(c)){
+  const per={},g=c.g[sid]||{};
+  for(const k of c.cats){let s=0,w=0;for(const t of ts)if(t.cat===k.id){const x=parse(g[t.id],c.sys);if(Number.isFinite(x)){s+=x*t.w;w+=t.w}}per[k.id]=w?s/w:null}
+  let s=0,w=0;for(const k of c.cats)if(per[k.id]!=null&&k.w>0){s+=per[k.id]*k.w;w+=k.w}
+  return{per,fin:w?s/w:null}}
+const rnd=(c,x)=>c.sys==='punkte'?Math.round(x):Math.min(6,Math.max(1,Math.round(x)));
+const weak=(c,r)=>c.sys==='punkte'?r<5:r>=5;
+const dg=c=>c.sys==='punkte'?1:2;
+const finTxt=(c,x)=>x==null?'–':rnd(c,x)+(c.sys==='punkte'?' P':'');
+function ptsOf(c,p){for(let i=0;i<15;i++)if(p>=c.key[i]-1e-9)return 15-i;return 0}
+const gradeOf=(c,p)=>{const q=ptsOf(c,p);return c.sys==='punkte'?String(q):c.tend?NT[q]:String(NP[q])};
+const bucket=(c,v)=>c.sys==='punkte'?NP[Math.max(0,Math.min(15,Math.round(v)))]:Math.min(6,Math.max(1,Math.round(v)));
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function oraStat(c,sid){const L=(c.ora[sid]||[]).filter(e=>inV(c,e.d)),n={'+':0,o:0,'-':0};L.forEach(e=>n[e.v]++);return{n,L,sc:L.length?(n['+']+n.o*.62+n['-']*.2)/L.length:null}}
+function absStat(c,sid){const L=(c.abs[sid]||[]).filter(e=>inV(c,e.d));let e=0,u=0;L.forEach(x=>x.e?e+=x.h:u+=x.h);return{L,e,u}}
+
+/* ---------- speichern ---------- */
+const timers={},chain={};
+function setMode(m){mode=m;locUI()}
+function locUI(){
+  const box=$('#loc');if(!box)return;const local=mode==='local'||mode==='file',real=S.classes.some(c=>!c.demo);
+  let last=0;try{last=+localStorage.getItem(LSB)||0}catch(e){}
+  const days=last?Math.floor((Date.now()-last)/864e5):null,due=real&&(days==null||days>=7);
+  const when=days==null?'noch nie':days===0?'heute':days===1?'gestern':'vor '+days+' Tagen';
+  box.hidden=!local;box.classList.toggle('due',due);
+  $('#loct').innerHTML=(mode==='file'?'<b>Alles bleibt auf diesem Gerät.</b> Das Notenbuch speichert nur in diesem Browser und lädt nichts hoch.':'<b>Hier wird nur in diesem Browser gespeichert,</b> nicht in deinem Konto.')+
+    ` Wenn Browserdaten gelöscht werden oder du das Gerät wechselst, ist ohne Sicherung alles weg. Letzte Sicherung: <b>${when}</b>.`;
+  $('#sectxt').textContent=local?'Lade mindestens einmal pro Woche eine Sicherung herunter und heb sie gut auf. Mit „Sicherung einspielen“ holst du alles zurück, auch auf einem anderen Gerät. Kläre mit der Schule, wo Notendaten liegen dürfen.':'Deine Daten liegen in deinem Konto und sind nur für dich sichtbar. Lade trotzdem ab und zu eine Sicherung herunter und kläre mit der Schule, wo Notendaten liegen dürfen.'}
+function status(t,off){const e=$('#st');e.textContent=t;e.classList.toggle('off',!!off)}
+function cache(){try{localStorage.setItem(LS,JSON.stringify(S.classes.filter(c=>!c.demo)));localStorage.setItem(LSC,S.cur||'')}catch(e){}}
+function touch(c){c.demo=false;c.upd=Date.now();cache();$('#demo').hidden=true;clearTimeout(timers[c.id]);status('Speichert …',true);timers[c.id]=setTimeout(()=>push(c),600);locUI()}
+function push(c){
+  if(!db||!uid||mode==='local'||mode==='file'){status(mode==='file'?'Gespeichert auf diesem Gerät':'Nur in diesem Browser gespeichert',mode!=='file');return}
+  const data=JSON.parse(JSON.stringify(c));
+  chain[c.id]=(chain[c.id]||Promise.resolve()).then(()=>db.collection('data/users/'+uid).doc(c.id).set(data)).then(()=>{status('Gespeichert');if(mode!=='cloud')setMode('cloud')},()=>{status('Nur in diesem Browser gespeichert',true);setMode('local')})}
+function drop(c){S.classes=S.classes.filter(x=>x!==c);cache();if(!c.demo&&db&&uid)db.collection('data/users/'+uid).doc(c.id).delete().catch(()=>{});S.cur=S.classes[0]?.id||null;render()}
+async function save(name,data){
+  if(dl){try{await dl.save({filename:name,data});status('Datei gespeichert');return true}catch(e){if(e?.code==='declined')return false}}
+  if(!window.claude?.use){try{const u=URL.createObjectURL(new Blob([data],{type:name.endsWith('.csv')?'text/csv':name.endsWith('.json')?'application/json':'text/html'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Datei gespeichert');return true}catch(e){}}
+  status('Herunterladen ist in dieser Ansicht nicht möglich',true);return false}
+
+/* ---------- darstellen ---------- */
+function render(){
+  $('#tabs').innerHTML=S.classes.map(c=>`<button data-act="cls" data-id="${esc(c.id)}" aria-current="${c.id===S.cur}">${esc(c.name||'Ohne Namen')}</button>`).join('');
+  locUI();const c=cur();$('#emptyc').hidden=!!c;$('#cls').hidden=!c;$('#demo').hidden=!c?.demo;if(!c)return;
+  if(document.activeElement!==$('#cname'))$('#cname').value=c.name;
+  $$('#sys button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===c.sys));
+  $$('#vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.tab));
+  $$('#hv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view(c)));$('#hv').hidden=S.tab==='sitz';
+  $('#vN').hidden=S.tab!=='noten';$('#vM').hidden=S.tab!=='mit';$('#vF').hidden=S.tab!=='fehl';$('#vS').hidden=S.tab!=='sitz';
+  ({noten:rNoten,mit:rMit,fehl:rFehl,sitz:rSitz})[S.tab](c);stats(c)}
+function stats(c){
+  $('#mS').textContent=c.stu.length;$('#mL').textContent=tsOf(c).length;
+  $('#mA').textContent=fmt(mean(c.stu.map(s=>calc(c,s.id).fin).filter(x=>x!=null)),dg(c))}
+
+function rNoten(c){
+  $('#cats').innerHTML=c.cats.map((k,i)=>`<div class="cat"><span class="dot" style="background:${COLS[i%COLS.length]}"></span><input class="nm" data-f="kn" data-c="${k.id}" value="${esc(k.name)}" aria-label="Name des Bereichs"><input class="w" type="number" inputmode="decimal" min="0" max="100" step="5" data-f="kw" data-c="${k.id}" value="${k.w}" aria-label="Gewicht in Prozent"><small>%</small><button class="x" data-act="delcat" data-c="${k.id}" aria-label="Bereich löschen">×</button></div>`).join('');
+  $('#tbh').textContent='Noten · '+hjName(view(c));table(c);upd(c)}
+
+function table(c){
+  if(!c.stu.length){$('#tbl').innerHTML='<div class="empty"><h3>Noch niemand in der Klasse</h3><p>Füge die Namen ein, gern als Liste aus einer Tabelle kopiert.</p><button class="pri" data-act="addstu">+ Schüler:innen</button></div>';return}
+  const ts=tsOf(c),gr=c.cats.map((k,i)=>({k,col:COLS[i%COLS.length],ts:ts.filter(t=>t.cat===k.id)})),J=view(c)==='J';
+  let h='<table><thead><tr><th class="nm" rowspan="2">Name</th>'+gr.map(g=>`<th class="cg" style="--c:${g.col}" colspan="${g.ts.length+1}" id="ch-${g.k.id}"></th>`).join('')+'<th class="fin" rowspan="2">Endnote</th></tr><tr>';
+  h+=gr.map(g=>g.ts.map(t=>`<th><button data-act="task" data-t="${t.id}">${esc(t.name)}<small>${[J?t.hj+'. HJ':'',dd(t.date),t.w!==1?'×'+fmt(t.w,t.w%1?1:0):'',t.parts?.length?'Punkte':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></button></th>`).join('')+'<th>Ø</th>').join('')+'</tr></thead><tbody>';
+  for(const s of c.stu){
+    h+=`<tr><td class="nm"><button data-act="stu" data-s="${s.id}" title="Verlauf und Notizen">${esc(s.name)}${s.note?'<span class="nd" title="Notiz vorhanden"></span>':''}</button></td>`;
+    h+=gr.map(g=>g.ts.map(t=>`<td><input class="gi" data-s="${s.id}" data-t="${t.id}" value="${esc(c.g[s.id]?.[t.id]||'')}" inputmode="decimal" autocomplete="off" aria-label="${esc(s.name)}, ${esc(t.name)}"></td>`).join('')+`<td class="av" id="a-${s.id}-${g.k.id}"></td>`).join('');
+    h+=`<td class="fin" id="f-${s.id}"><b></b><small></small></td></tr>`}
+  h+='</tbody><tfoot><tr><td class="nm">Ø Klasse</td>'+gr.map(g=>g.ts.map(t=>`<td id="ct-${t.id}"></td>`).join('')+`<td id="cc-${g.k.id}"></td>`).join('')+'<td class="fin" id="cf"></td></tr></tfoot></table>';
+  $('#tbl').innerHTML=h;$$('.gi').forEach(i=>i.classList.toggle('bad',Number.isNaN(parse(i.value,c.sys))))}
+
+function upd(c){
+  const tot=c.cats.reduce((a,k)=>a+(+k.w||0),0),d=dg(c);
+  $('#bar').innerHTML=c.cats.map((k,i)=>`<i style="width:${tot?(k.w/tot*100):0}%;background:${COLS[i%COLS.length]}"></i>`).join('');
+  $('#wsum').textContent=tot===100?'Summe 100 %':`Summe ${fmt(tot,0)} % – wird anteilig verrechnet`;
+  for(const k of c.cats){const e=document.getElementById('ch-'+k.id);if(e)e.textContent=`${k.name} · ${tot?Math.round(k.w/tot*100):0} %`}
+  stats(c);const fins=[],cs={},bad=[];
+  for(const s of c.stu){
+    const r=calc(c,s.id);
+    for(const k of c.cats){const e=document.getElementById(`a-${s.id}-${k.id}`);if(e)e.textContent=fmt(r.per[k.id],d);if(r.per[k.id]!=null)(cs[k.id]??=[]).push(r.per[k.id])}
+    const f=document.getElementById('f-'+s.id);if(!f)continue;
+    if(r.fin==null){f.className='fin';f.children[0].textContent='–';f.children[1].textContent='';continue}
+    fins.push(r.fin);const rr=rnd(c,r.fin);f.className='fin'+(weak(c,rr)?' w':'');if(weak(c,rr))bad.push([s,r.fin]);
+    f.children[0].textContent=finTxt(c,r.fin);f.children[1].textContent=fmt(r.fin,d)}
+  for(const t of tsOf(c)){const e=document.getElementById('ct-'+t.id);if(e)e.textContent=fmt(mean(c.stu.map(s=>parse(c.g[s.id]?.[t.id],c.sys)).filter(Number.isFinite)),d)}
+  for(const k of c.cats){const e=document.getElementById('cc-'+k.id);if(e)e.textContent=fmt(mean(cs[k.id]||[]),d)}
+  const cf=$('#cf');if(cf)cf.textContent=fmt(mean(fins),d);
+  const w=$('#warn');w.hidden=!bad.length;
+  w.innerHTML=`<h3>Gefährdet im ${esc(hjName(view(c)))}</h3>`+bad.map(([s,x])=>`<button class="chip" data-act="stu" data-s="${s.id}">${esc(s.name)} <b>${esc(finTxt(c,x))}</b></button>`).join('')}
+
+function rMit(c){
+  $('#md').value=S.md;
+  if(!c.stu.length){$('#mt').innerHTML='<div class="empty"><h3>Noch niemand in der Klasse</h3><p>Trag zuerst die Namen unter „Noten“ ein.</p></div>';return}
+  let h=`<table class="vt"><thead><tr><th class="nm">Name</th><th>Stunde ${dd(S.md)}</th><th>+</th><th>o</th><th>–</th><th>Stunden</th><th class="fin">Vorschlag</th></tr></thead><tbody>`;
+  for(const s of c.stu){
+    const st=oraStat(c,s.id),e=(c.ora[s.id]||[]).find(x=>x.d===S.md),pr=st.sc==null?null:gradeOf(c,st.sc*100),pv=pr==null?null:parse(pr,c.sys);
+    h+=`<tr><td class="nm"><button data-act="stu" data-s="${s.id}">${esc(s.name)}</button></td><td><div class="grp">${[['+','p'],['o','o'],['-','m']].map(([v,k])=>`<button class="tg ${k}" data-act="ora" data-s="${s.id}" data-v="${v}" aria-pressed="${e?.v===v}" aria-label="${v==='-'?'–':v} für ${esc(s.name)}">${v==='-'?'–':v}</button>`).join('')}</div></td>
+     <td>${st.n['+']}</td><td>${st.n.o}</td><td>${st.n['-']}</td><td>${st.L.length}</td><td class="fin big${pv!=null&&weak(c,c.sys==='punkte'?Math.round(pv):bucket(c,pv))?' w':''}">${pr==null?'–':esc(pr)}</td></tr>`}
+  $('#mt').innerHTML=h+'</tbody></table>'}
+
+function rFehl(c){
+  $('#fd').value=S.fd;$('#fh').value=S.fh;
+  if(!c.stu.length){$('#ft').innerHTML='<div class="empty"><h3>Noch niemand in der Klasse</h3><p>Trag zuerst die Namen unter „Noten“ ein.</p></div>';return}
+  let h=`<table class="vt"><thead><tr><th class="nm">Name</th><th>Am ${dd(S.fd)}</th><th>Std. entsch.</th><th>Std. unentsch.</th><th>Einträge</th></tr></thead><tbody>`,TE=0,TU=0;
+  for(const s of c.stu){
+    const st=absStat(c,s.id),e=(c.abs[s.id]||[]).find(x=>x.d===S.fd);TE+=st.e;TU+=st.u;
+    h+=`<tr><td class="nm"><button data-act="stu" data-s="${s.id}">${esc(s.name)}</button></td><td><div class="grp"><button class="tg t e" data-act="abs" data-s="${s.id}" data-e="1" aria-pressed="${!!e&&e.e}">E${e&&e.e?' · '+e.h:''}</button><button class="tg t u" data-act="abs" data-s="${s.id}" data-e="0" aria-pressed="${!!e&&!e.e}">U${e&&!e.e?' · '+e.h:''}</button></div></td>
+     <td>${st.e}</td><td style="${st.u?'color:var(--warn);font-weight:600':''}">${st.u}</td><td class="l">${st.L.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,4).map(x=>dd(x.d)+(x.e?'':' U')).join(', ')||'–'}</td></tr>`}
+  $('#ft').innerHTML=h+`</tbody><tfoot><tr><td class="nm">Summe</td><td></td><td>${TE}</td><td>${TU}</td><td></td></tr></tfoot></table>`}
+
+function rSitz(c){
+  const st=c.seat,by=Object.fromEntries(c.stu.map(s=>[s.id,s]));
+  for(const k in st.map){const [r,q]=k.split('-').map(Number);if(!by[st.map[k]]||r>=st.r||q>=st.c)delete st.map[k]}
+  if(document.activeElement!==$('#sr'))$('#sr').value=st.r;if(document.activeElement!==$('#sc'))$('#sc').value=st.c;
+  const placed=new Set(Object.values(st.map));let h='';
+  for(let r=0;r<st.r;r++)for(let q=0;q<st.c;q++){const k=r+'-'+q,s=by[st.map[k]];
+    if(s){const f=calc(c,s.id).fin;h+=`<div class="seat on" data-k="${k}" data-s="${s.id}" draggable="true"><button data-act="seat" data-k="${k}">${esc(s.name)}<b class="${f!=null&&weak(c,rnd(c,f))?'w':''}">${esc(finTxt(c,f))}</b></button><button class="x" data-act="unseat" data-k="${k}" aria-label="${esc(s.name)} vom Platz nehmen">×</button></div>`}
+    else h+=`<button class="seat" data-act="seat" data-k="${k}" aria-label="Platz Reihe ${r+1}, ${q+1}">+</button>`}
+  $('#sg').style.gridTemplateColumns=`repeat(${st.c},minmax(0,1fr))`;$('#sg').innerHTML=h;
+  const un=c.stu.filter(s=>!placed.has(s.id));
+  $('#su').innerHTML=un.length?'<span class="hint">Noch ohne Platz:</span>'+un.map(s=>`<button class="chip${S.sel===s.id?' sel':''}" data-act="pick" data-s="${s.id}" draggable="true">${esc(s.name)}</button>`).join(''):(c.stu.length?'<span class="hint">Alle haben einen Platz.</span>':'<span class="hint">Trag zuerst die Namen unter „Noten“ ein.</span>')}
+function place(c,sid,k){const m=c.seat.map,old=Object.keys(m).find(x=>m[x]===sid),occ=m[k];if(old===k)return;if(old)delete m[old];if(occ&&old)m[old]=occ;m[k]=sid;S.sel=null;touch(c);rSitz(c)}
+
+/* ---------- Dialoge ---------- */
+const dlg=$('#dlg');
+function ask(t,body,ok,fn,o={}){ro?.disconnect();shown=null;P=null;dlg.classList.toggle('wide',!!o.wide);$('#dlgx').hidden=!!o.noCancel;
+  $('#dlgt').textContent=t;$('#dlgb').innerHTML=body;$('#dlgok').textContent=ok;$('#dlgok').className='pri'+(o.danger?' danger':'');onOk=fn;
+  if(!dlg.open)dlg.showModal();if(!o.wide)setTimeout(()=>dlg.querySelector('#dlgb input:not([type=checkbox]),#dlgb textarea')?.focus(),30)}
+$('#dlgf').addEventListener('submit',e=>{e.preventDefault();if(onOk&&onOk(new FormData($('#dlgf')))===false)return;dlg.close()});
+$('#dlgx').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('close',()=>{ro?.disconnect();shown=null;P=null;if(S.noteDirty){S.noteDirty=false;render()}});
+const catOpts=(c,sel)=>c.cats.map(k=>`<option value="${k.id}"${k.id===sel?' selected':''}>${esc(k.name)}</option>`).join('');
+const hjOpts=sel=>[1,2].map(h=>`<option value="${h}"${h==sel?' selected':''}>${h}. Halbjahr</option>`).join('');
+
+function spiegel(c,t){
+  const vs=c.stu.map(s=>parse(c.g[s.id]?.[t.id],c.sys)).filter(Number.isFinite);if(!vs.length)return '<p class="hint">Noch keine Noten eingetragen – dann erscheint hier der Notenspiegel.</p>';
+  const n=[0,0,0,0,0,0,0];vs.forEach(v=>n[bucket(c,v)]++);const mx=Math.max(...n),bad=n[5]+n[6],q=bad/vs.length;
+  return `<div class="spg" aria-label="Notenspiegel">${[1,2,3,4,5,6].map(k=>`<div class="spr"><span>${k}${c.sys==='punkte'?`<small>${RANGE[k]}</small>`:''}</span><i><b style="width:${mx?n[k]/mx*100:0}%;background:${k>=5?'var(--warn)':'var(--green)'}"></b></i><em>${n[k]}</em></div>`).join('')}</div>
+   <p class="hint">Schnitt ${fmt(mean(vs),dg(c))} · ${vs.length} Noten · 5 und 6: ${bad} (${Math.round(q*100)} %)${q>1/3?' – <b style="color:var(--warn)">mehr als ein Drittel, ggf. Genehmigung durch die Schulleitung nötig</b>':''}</p>`}
+function taskDlg(c,t){
+  const isNew=!t,v=view(c),hj=t?t.hj:(v==='J'?hjOf(today()):+v);
+  const body=(t?spiegel(c,t):'')+`<label>Bezeichnung<input name="n" required value="${esc(t?.name||'')}" placeholder="z. B. KA 3 oder Referat"></label>
+   <div class="two"><label>Bereich<select name="c">${catOpts(c,t?.cat)}</select></label><label>Halbjahr<select name="h">${hjOpts(hj)}</select></label></div>
+   <div class="two"><label>Gewicht im Bereich<input name="w" type="number" min="0.1" step="any" value="${t?.w??1}"></label><label>Datum<input name="d" type="date" value="${esc(t?.date||today())}"></label></div>
+   <label>Punkte je Aufgabe (optional, mit Leerzeichen)<input name="p" value="${esc((t?.parts||[]).join(' '))}" placeholder="z. B. 8 12 10 – dann rechnet die Seite Punkte in Noten um"></label>
+   ${t?.parts?.length?`<button type="button" class="sec" data-act="pts" data-t="${t.id}">Punkte eintragen</button>`:''}
+   ${t?`<button type="button" class="lk" data-act="deltask" data-t="${t.id}">Leistung löschen</button>`:''}`;
+  ask(t?t.name:'Neue Leistung',body,t?'Sichern':'Hinzufügen',f=>{
+    const parts=String(f.get('p')||'').split(/[\s;+\/]+/).map(x=>+x.replace(',','.')).filter(x=>x>0);
+    const o={name:f.get('n').trim(),cat:f.get('c'),w:Math.max(.1,+f.get('w')||1),date:f.get('d'),hj:+f.get('h'),parts};
+    if(t)Object.assign(t,o);else{t={id:rid(),...o};c.tasks.push(t)}
+    if(view(c)!=='J')S.hv[c.id]=String(t.hj);touch(c);render();if(isNew&&parts.length){ptsDlg(c,t);return false}})}
+function ptsDlg(c,t){
+  const max=t.parts.reduce((a,b)=>a+b,0),tmp=Object.fromEntries(c.stu.map(s=>[s.id,(c.pts[s.id]?.[t.id]||[]).slice()]));
+  const body=`<p class="hint">Höchstpunktzahl ${fmt(max,max%1?1:0)} · umgerechnet mit dem Notenschlüssel der Klasse. Leere Zeilen bleiben unverändert.</p>
+   <div class="scroll"><table class="pt"><thead><tr><th class="nm">Name</th>${t.parts.map((m,i)=>`<th>A${i+1}<small>/${fmt(m,m%1?1:0)}</small></th>`).join('')}<th>Σ</th><th>%</th><th>Note</th></tr></thead><tbody>
+   ${c.stu.map(s=>`<tr><td class="nm">${esc(s.name)}</td>${t.parts.map((m,i)=>`<td><input class="pi" data-s="${s.id}" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(tmp[s.id][i]??'')}" aria-label="${esc(s.name)}, Aufgabe ${i+1}"></td>`).join('')}<td id="p1-${s.id}"></td><td id="p2-${s.id}"></td><td id="p3-${s.id}" style="font-weight:700;color:var(--green)"></td></tr>`).join('')}</tbody></table></div>`;
+  ask('Punkte · '+t.name,body,'Noten übernehmen',()=>{
+    for(const s of c.stu){const a=tmp[s.id],r=prow(s.id);
+      if(r){(c.pts[s.id]??={})[t.id]=a;(c.g[s.id]??={})[t.id]=r.g}else if(c.pts[s.id])delete c.pts[s.id][t.id]}
+    touch(c);render()},{wide:true});
+  P={c,t,tmp,max};c.stu.forEach(s=>prow(s.id))}
+function prow(sid){
+  const {c,t,tmp,max}=P,a=tmp[sid];let sum=0,any=false;
+  t.parts.forEach((m,i)=>{const v=String(a[i]??'').trim().replace(',','.');if(v!==''){any=true;const n=+v;if(Number.isFinite(n))sum+=Math.min(n,m)}});
+  if(!any){['p1','p2','p3'].forEach(k=>{const e=document.getElementById(k+'-'+sid);if(e)e.textContent='–'});return null}
+  const p=max?sum/max*100:0,g=gradeOf(c,p);
+  const e1=document.getElementById('p1-'+sid);if(e1){e1.textContent=fmt(sum,sum%1?1:0);document.getElementById('p2-'+sid).textContent=fmt(p,0)+' %';document.getElementById('p3-'+sid).textContent=g}
+  return{sum,p,g}}
+
+function showStu(c,s){
+  const r=calc(c,s.id),d=dg(c),rr=r.fin==null?null:rnd(c,r.fin),i=c.stu.indexOf(s),fs=absStat(c,s.id),os=oraStat(c,s.id);
+  const body=`<div class="row" style="gap:6px"><span class="hint" style="flex:1 1 220px">${i+1} von ${c.stu.length} · ${esc(hjName(view(c)))} · Klick auf einen Punkt zeigt die Leistung</span>
+   <button type="button" class="nv" data-act="stunav" data-d="-1" aria-label="Vorherige Person">‹</button><button type="button" class="nv" data-act="stunav" data-d="1" aria-label="Nächste Person">›</button>
+   <button type="button" class="ghost" data-act="editstu" data-s="${s.id}">Name ändern</button></div>
+   <div class="sh"><div class="main"><b class="${rr!=null&&weak(c,rr)?'w':''}">${esc(finTxt(c,r.fin))}</b>Endnote${r.fin==null?'':' ('+fmt(r.fin,d)+')'}</div>
+   ${c.cats.map(k=>`<div><b>${fmt(r.per[k.id],d)}</b>Ø ${esc(k.name)}</div>`).join('')}
+   <div><b>${os.n['+']} · ${os.n.o} · ${os.n['-']}</b>Mitarbeit + o –</div><div><b style="${fs.u?'color:var(--warn)':''}">${fs.e+fs.u}</b>Fehlstd.${fs.u?', '+fs.u+' unentsch.':''}</div></div>
+   <div class="fig"><svg id="chart" role="img" aria-label="Notenverlauf von ${esc(s.name)}"></svg></div>
+   <div class="lg">${c.cats.map((k,j)=>`<span><i style="background:${COLS[j%COLS.length]}"></i>${esc(k.name)}</span>`).join('')}
+   <span><i style="background:var(--mut);opacity:.45"></i>Klassenschnitt</span><span><i style="background:repeating-linear-gradient(90deg,var(--green) 0 4px,transparent 4px 7px)"></i>Endnote</span></div>
+   <p class="hint" id="pt" style="min-height:20px"></p>
+   <label>Notizen (nur für dich)<textarea data-f="note" data-s="${s.id}" placeholder="z. B. Absprachen, Förderbedarf, Elterngespräch …">${esc(s.note||'')}</textarea></label>`;
+  ask(s.name,body,'Fertig',null,{wide:true,noCancel:true});shown=s.id;
+  const svg=$('#chart');ro=new ResizeObserver(()=>chart(c,s,svg));ro.observe(svg)}
+const byDate=ts=>ts.map((t,i)=>({t,i})).sort((a,b)=>{const x=a.t.date||'9999',y=b.t.date||'9999';return x<y?-1:x>y?1:a.i-b.i}).map(o=>o.t);
+function chart(c,s,svg){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const ts=byDate(tsOf(c)),Pk=c.sys==='punkte',lo=Pk?0:1,hi=Pk?15:6,sm=W<520;
+  const m={l:30,r:16,t:22,b:sm?16:44},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const x=i=>m.l+(ts.length<2?iw/2:i*iw/(ts.length-1));
+  const y=v=>{v=Math.min(hi,Math.max(lo,v));return m.t+(Pk?hi-v:v-lo)/(hi-lo)*ih};
+  const path=pts=>{let d='',pen=false;for(const p of pts){if(!p){pen=false;continue}d+=(pen?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);pen=true}return d};
+  let h='';
+  for(const v of Pk?[0,3,6,9,12,15]:[1,2,3,4,5,6])h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${m.l-10}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  h+=`<rect x="${m.l}" y="${Math.min(y(4.5),y(Pk?0:6))}" width="${iw}" height="${Math.abs(y(Pk?0:6)-y(4.5))}" style="fill:var(--warn);opacity:.06"/>`;
+  if(!ts.length){svg.innerHTML=h+`<text x="${W/2}" y="${H/2}" text-anchor="middle">In diesem Zeitraum gibt es noch keine Leistungen</text>`;return}
+  const avg=ts.map((t,i)=>{const a=c.stu.map(p=>parse(c.g[p.id]?.[t.id],c.sys)).filter(Number.isFinite);return a.length?[x(i),y(mean(a))]:null});
+  h+=`<path d="${path(avg)}" style="fill:none;stroke:var(--mut);stroke-width:2;opacity:.45;stroke-linejoin:round"/>`;
+  const r=calc(c,s.id);if(r.fin!=null)h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(r.fin)}" y2="${y(r.fin)}" style="stroke:var(--green);stroke-width:1.5;stroke-dasharray:5 4"/>`;
+  c.cats.forEach((k,j)=>{
+    const col=COLS[j%COLS.length],pts=ts.map((t,i)=>{if(t.cat!==k.id)return null;const v=parse(c.g[s.id]?.[t.id],c.sys);return Number.isFinite(v)?[x(i),y(v),t]:null}).filter(Boolean);
+    h+=`<path d="${path(pts)}" style="fill:none;stroke:${col};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round"/>`;
+    for(const p of pts)h+=`<g data-pt="${p[2].id}" style="cursor:pointer"><circle cx="${p[0]}" cy="${p[1]}" r="12" fill="transparent"/><circle cx="${p[0]}" cy="${p[1]}" r="5" style="fill:var(--card);stroke:${col};stroke-width:2.5"/>${sm?'':`<text x="${p[0]}" y="${p[1]-11}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${esc(c.g[s.id][p[2].id])}</text>`}</g>`});
+  if(!sm)ts.forEach((t,i)=>{const n=t.name.length>11?t.name.slice(0,10)+'…':t.name,an=ts.length<2?'middle':i===0?'start':i===ts.length-1?'end':'middle';h+=`<text x="${x(i)+(an==='start'?-6:an==='end'?6:0)}" y="${H-m.b+20}" text-anchor="${an}">${esc(n)}</text>`});
+  svg.innerHTML=h}
+
+function handover(cls,o){
+  const H=(t,x='')=>`<${t}${x}>`,row=a=>'<tr>'+a.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>',hrow=a=>'<tr>'+a.map(v=>`<th>${esc(v)}</th>`).join('')+'</tr>';
+  let b=`<h1>Übergabe-Bogen</h1><p class="m">Stand ${dd(today())}${today().slice(0,4)} · erstellt mit dem Notenbuch</p>`;
+  for(const c of cls){
+    const d=dg(c),tot=c.cats.reduce((a,k)=>a+k.w,0);
+    b+=`<section><h2>${esc(c.name)}</h2><p class="m">${c.sys==='punkte'?'Punkte 0–15':'Noten 1–6'} · Gewichtung: ${c.cats.map(k=>esc(k.name)+' '+(tot?Math.round(k.w/tot*100):0)+' %').join(', ')} · ${c.stu.length} Schüler:innen</p>`;
+    for(const hj of [1,2]){const ts=c.cats.flatMap(k=>c.tasks.filter(t=>t.hj===hj&&t.cat===k.id));if(!ts.length)continue;
+      b+=`<h3>${hj}. Halbjahr</h3><table>`+hrow(['Name',...ts.map(t=>t.name+(t.date?' ('+dd(t.date)+')':'')),...c.cats.map(k=>'Ø '+k.name),'Endnote']);
+      for(const s of c.stu){const r=calc(c,s.id,ts);b+=row([s.name,...ts.map(t=>c.g[s.id]?.[t.id]||''),...c.cats.map(k=>fmt(r.per[k.id],d)),r.fin==null?'–':finTxt(c,r.fin)+' ('+fmt(r.fin,d)+')'])}
+      b+='</table>'}
+    const cols=['Name','1. HJ','2. HJ','Schuljahr'];if(o.abs)cols.push('Fehlstd. (unentsch.)');if(o.ora)cols.push('Mitarbeit + / o / –');if(o.note)cols.push('Notizen');
+    b+='<h3>Übersicht</h3><table>'+hrow(cols);
+    for(const s of c.stu){const f=hj=>{const ts=hj?c.tasks.filter(t=>t.hj===hj):c.tasks,r=calc(c,s.id,ts);return r.fin==null?'–':finTxt(c,r.fin)+' ('+fmt(r.fin,d)+')'};
+      const v=[s.name,f(1),f(2),f(0)];
+      if(o.abs){const L=c.abs[s.id]||[],u=L.filter(x=>!x.e).reduce((a,x)=>a+x.h,0);v.push(L.reduce((a,x)=>a+x.h,0)+' ('+u+')')}
+      if(o.ora){const L=c.ora[s.id]||[];v.push(['+','o','-'].map(k=>L.filter(x=>x.v===k).length).join(' / '))}
+      if(o.note)v.push(s.note||'');b+=row(v)}
+    b+='</table></section>'}
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Übergabe-Bogen</title><style>body{font:12px/1.45 -apple-system,"Segoe UI",Arial,sans-serif;color:#1d1d1f;margin:28px}h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:6px 0 4px;color:#1f4d3a}h3{font-size:13px;margin:16px 0 6px;color:#4a3426}table{border-collapse:collapse;width:100%;margin-bottom:6px}th,td{border:1px solid #d6d6d6;padding:4px 6px;text-align:center;vertical-align:top}th{background:#f2f2f4;font-weight:600}td:first-child,th:first-child,td:last-child{text-align:left}.m{color:#6e6e73;margin:0 0 8px}section{margin-top:26px;break-before:page}section:first-of-type{break-before:auto}@media print{body{margin:0}@page{margin:14mm;size:A4 landscape}}</style></head><body>${b}</body></html>`}
+const fname=s=>String(s).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'Notenbuch';
+
+/* ---------- Aktionen ---------- */
+const A={
+  cls:b=>{S.cur=b.dataset.id;S.sel=null;cache();render()},
+  tab:b=>{S.tab=b.dataset.v;render()},
+  hv:b=>{S.hv[cur().id]=b.dataset.v;render()},
+  addclass:()=>ask('Neue Klasse','<label>Name<input name="n" required placeholder="z. B. 10c Biologie"></label><label>Notensystem<select name="s"><option value="noten">Noten 1–6</option><option value="punkte">Punkte 0–15 (Oberstufe)</option></select></label>','Anlegen',f=>{const c=newClass(f.get('n').trim(),f.get('s'));S.classes.push(c);S.cur=c.id;S.tab='noten';touch(c);render()}),
+  dropdemo:()=>drop(cur()),
+  sys:b=>{const c=cur();if(c.sys===b.dataset.v)return;c.sys=b.dataset.v;touch(c);render()},
+  addcat:()=>{const c=cur();c.cats.push({id:rid(),name:'Neuer Bereich',w:0});touch(c);render();const ins=$$('.cat .nm');ins[ins.length-1]?.select()},
+  delcat:b=>{const c=cur(),k=c.cats.find(x=>x.id===b.dataset.c),n=c.tasks.filter(t=>t.cat===k.id).length;
+    const go=()=>{c.cats=c.cats.filter(x=>x!==k);const ids=new Set(c.tasks.filter(t=>t.cat===k.id).map(t=>t.id));c.tasks=c.tasks.filter(t=>!ids.has(t.id));for(const s in c.g)for(const id of ids)delete c.g[s][id];touch(c);render()};
+    n?ask('Bereich löschen?',`<p style="margin:0">„${esc(k.name)}“ enthält ${n} Leistung${n>1?'en':''}. Die Noten darin werden mitgelöscht.</p>`,'Löschen',go,{danger:true}):go()},
+  addtask:()=>{const c=cur();if(!c.cats.length)return A.addcat();taskDlg(c)},
+  task:b=>{const c=cur();taskDlg(c,c.tasks.find(x=>x.id===b.dataset.t))},
+  pts:b=>{const c=cur();ptsDlg(c,c.tasks.find(x=>x.id===b.dataset.t))},
+  deltask:b=>{const c=cur(),t=c.tasks.find(x=>x.id===b.dataset.t);ask('Leistung löschen?',`<p style="margin:0">„${esc(t.name)}“ und alle Noten dazu werden gelöscht.</p>`,'Löschen',()=>{c.tasks=c.tasks.filter(x=>x!==t);for(const s in c.g)delete c.g[s][t.id];for(const s in c.pts)delete c.pts[s][t.id];touch(c);render()},{danger:true})},
+  addstu:()=>{const c=cur();ask('Schüler:innen hinzufügen','<label>Ein Name pro Zeile<textarea name="n" required placeholder="Vorname Nachname" style="min-height:160px"></textarea></label>','Hinzufügen',f=>{const ns=f.get('n').split(/\r?\n/).map(s=>s.replace(/\t/g,' ').trim()).filter(Boolean);c.stu.push(...ns.map(n=>({id:rid(),name:n,note:''})));touch(c);render()})},
+  stu:b=>{const c=cur();showStu(c,c.stu.find(x=>x.id===b.dataset.s))},
+  stunav:b=>{const c=cur(),i=c.stu.findIndex(x=>x.id===shown);if(i<0)return;showStu(c,c.stu[(i+(+b.dataset.d)+c.stu.length)%c.stu.length])},
+  editstu:b=>{const c=cur(),s=c.stu.find(x=>x.id===b.dataset.s);ask('Name ändern',`<label>Name<input name="n" required value="${esc(s.name)}"></label><button type="button" class="lk" data-act="delstu" data-s="${s.id}">Aus der Klasse entfernen</button>`,'Sichern',f=>{s.name=f.get('n').trim();touch(c);render()})},
+  delstu:b=>{const c=cur(),s=c.stu.find(x=>x.id===b.dataset.s);ask('Entfernen?',`<p style="margin:0">${esc(s.name)} wird mit allen Noten, Fehlzeiten und Notizen gelöscht.</p>`,'Entfernen',()=>{c.stu=c.stu.filter(x=>x!==s);for(const k of ['g','pts','ora','abs'])delete c[k][s.id];touch(c);render()},{danger:true})},
+  sort:()=>{const c=cur(),ln=n=>n.trim().split(/\s+/).pop();c.stu.sort((a,b)=>ln(a.name).localeCompare(ln(b.name),'de')||a.name.localeCompare(b.name,'de'));touch(c);render()},
+  delclass:()=>{const c=cur();if(!c)return;ask('Klasse löschen?',`<p style="margin:0">„${esc(c.name)}“ mit allen Namen, Noten und Fehlzeiten wird endgültig gelöscht. Lade vorher eine Sicherung, wenn du unsicher bist.</p>`,'Endgültig löschen',()=>drop(c),{danger:true})},
+  key:()=>{const c=cur(),N=c.sys==='noten';
+    ask('Notenschlüssel',`<p class="hint">Ab wie viel Prozent der Gesamtpunkte gibt es welche Note? Gilt für den Punkte-Rechner und den Mitarbeits-Vorschlag.</p>
+     ${N?`<label class="ck"><input type="checkbox" name="tend"${c.tend?' checked':''}> Tendenzen vergeben (2+, 2, 2-)</label>`:''}
+     <div class="kg">${c.key.map((v,i)=>`<label>${N?NT[15-i]:(15-i)+' P'} ab<input name="k${i}" type="number" min="0" max="100" step="0.5" value="${v}"></label>`).join('')}</div>
+     <button type="button" class="ghost" data-act="keyreset" style="justify-self:start">Standard wiederherstellen</button>`,'Sichern',f=>{
+      const k=c.key.map((_,i)=>+f.get('k'+i));if(k.some((v,i)=>!Number.isFinite(v)||(i&&v>k[i-1]))){$('#dlgt').textContent='Notenschlüssel – Werte müssen von oben nach unten kleiner werden';return false}
+      c.key=k;if(N)c.tend=f.get('tend')==='on';touch(c);render()})},
+  keyreset:()=>KEY.forEach((v,i)=>{const e=document.querySelector(`#dlgb [name=k${i}]`);if(e)e.value=v}),
+  copyclass:()=>{const c=cur();ask('Klasse kopieren',`<label>Name der neuen Klasse<input name="n" required value="${esc(c.name)} (Kopie)"></label>
+     <label class="ck"><input type="checkbox" name="stu" checked> Namen und Sitzplan übernehmen</label><label class="ck"><input type="checkbox" name="tasks"> Leistungen übernehmen (ohne Noten)</label>
+     <p class="hint">Gewichtung, Notensystem und Notenschlüssel werden immer übernommen.</p>`,'Kopieren',f=>{
+      const n=newClass(f.get('n').trim(),c.sys);n.cats=JSON.parse(JSON.stringify(c.cats));n.key=c.key.slice();n.tend=c.tend;
+      if(f.get('stu')){n.stu=c.stu.map(s=>({id:s.id,name:s.name,note:''}));n.seat=JSON.parse(JSON.stringify(c.seat))}
+      if(f.get('tasks'))n.tasks=c.tasks.map(t=>({...t,parts:(t.parts||[]).slice()}));
+      S.classes.push(n);S.cur=n.id;touch(n);render()})},
+  handover:()=>{const c=cur();ask('Übergabe-Bogen',`<p class="hint">Erstellt eine Datei zum Drucken oder als PDF speichern: alle Noten pro Halbjahr, Endnoten und auf Wunsch mehr.</p>
+     <label class="ck"><input type="radio" name="sc" value="one" checked style="width:20px;height:20px"> Nur „${esc(c.name)}“</label><label class="ck"><input type="radio" name="sc" value="all" style="width:20px;height:20px"> Alle Klassen</label>
+     <label class="ck"><input type="checkbox" name="abs" checked> Fehlzeiten</label><label class="ck"><input type="checkbox" name="ora" checked> Mitarbeit</label><label class="ck"><input type="checkbox" name="note"> Notizen (nur wenn sie weitergegeben werden dürfen)</label>`,'Erstellen',f=>{
+      const cls=f.get('sc')==='all'?S.classes.filter(x=>!x.demo||x===c):[c];
+      save(fname('Übergabe '+(cls.length>1?'alle Klassen':c.name)+' '+today())+'.html',handover(cls,{abs:!!f.get('abs'),ora:!!f.get('ora'),note:!!f.get('note')}))})},
+  ora:b=>{const c=cur(),L=c.ora[b.dataset.s]??=[],e=L.find(x=>x.d===S.md);if(e&&e.v===b.dataset.v)L.splice(L.indexOf(e),1);else if(e)e.v=b.dataset.v;else L.push({d:S.md,v:b.dataset.v});touch(c);rMit(c)},
+  oraapply:()=>{const c=cur(),v=view(c),mk=c.cats.find(k=>/münd/i.test(k.name))||c.cats[0];if(!mk)return;
+    const list=c.stu.map(s=>[s,oraStat(c,s.id).sc]).filter(x=>x[1]!=null);
+    if(!list.length){status('Noch keine Mitarbeit im '+hjName(v)+' erfasst',true);return}
+    ask('Als Note übernehmen',`<p class="hint">${list.length} Vorschläge aus dem Zeitraum „${esc(hjName(v))}“ werden als Leistung eingetragen. Gibt es die Leistung schon, werden ihre Noten überschrieben.</p>
+     <label>Bezeichnung<input name="n" required value="Mitarbeit ${v==='J'?'Schuljahr':v+'. HJ'}"></label><div class="two"><label>Bereich<select name="c">${catOpts(c,mk.id)}</select></label><label>Halbjahr<select name="h">${hjOpts(v==='J'?hjOf(today()):+v)}</select></label></div>`,'Übernehmen',f=>{
+      const n=f.get('n').trim(),h=+f.get('h');let t=c.tasks.find(x=>x.name===n&&x.hj===h);
+      if(!t){t={id:rid(),name:n,cat:f.get('c'),w:1,date:S.md,hj:h,parts:[]};c.tasks.push(t)}else t.cat=f.get('c');
+      for(const [s,sc] of list)(c.g[s.id]??={})[t.id]=gradeOf(c,sc*100);touch(c);S.tab='noten';render()})},
+  abs:b=>{const c=cur(),L=c.abs[b.dataset.s]??=[],e=L.find(x=>x.d===S.fd),ex=b.dataset.e==='1';if(e&&e.e===ex)L.splice(L.indexOf(e),1);else if(e){e.e=ex;e.h=S.fh}else L.push({d:S.fd,h:S.fh,e:ex});touch(c);rFehl(c)},
+  pick:b=>{S.sel=S.sel===b.dataset.s?null:b.dataset.s;rSitz(cur())},
+  seat:b=>{const c=cur(),k=b.dataset.k;if(S.sel)return place(c,S.sel,k);const sid=c.seat.map[k];if(sid)showStu(c,c.stu.find(x=>x.id===sid))},
+  unseat:b=>{const c=cur();delete c.seat.map[b.dataset.k];touch(c);rSitz(c)},
+  seatclear:()=>{const c=cur();ask('Sitzplan leeren?','<p style="margin:0">Alle Plätze werden freigegeben. Noten bleiben unberührt.</p>','Leeren',()=>{c.seat.map={};touch(c);rSitz(c)},{danger:true})},
+  csv:()=>{const c=cur(),q=s=>'"'+String(s).replace(/"/g,'""')+'"',d=dg(c),ts=c.cats.flatMap(k=>tsOf(c).filter(t=>t.cat===k.id));
+    const L=[['Name',...ts.map(t=>t.name+' ('+(c.cats.find(k=>k.id===t.cat)?.name||'')+')'),...c.cats.map(k=>'Ø '+k.name),'Endnote','gerundet'].map(q).join(';')];
+    for(const s of c.stu){const r=calc(c,s.id);L.push([s.name,...ts.map(t=>c.g[s.id]?.[t.id]||''),...c.cats.map(k=>r.per[k.id]==null?'':fmt(r.per[k.id],d)),r.fin==null?'':fmt(r.fin,d),r.fin==null?'':rnd(c,r.fin)].map(q).join(';'))}
+    save(fname(c.name+' Noten '+hjName(view(c))+' '+today())+'.csv','﻿'+L.join('\r\n'))},
+  backup:async()=>{if(await save('Notenbuch Sicherung '+today()+'.json',JSON.stringify({app:'notenbuch',v:2,classes:S.classes.filter(c=>!c.demo)},null,1))){try{localStorage.setItem(LSB,String(Date.now()))}catch(e){}locUI()}}
+};
+
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-pt]');
+  if(g){const c=cur(),t=c.tasks.find(x=>x.id===g.dataset.pt),s=c.stu.find(x=>x.id===shown);if(t&&s)$('#pt').textContent=[t.name,t.date?dd(t.date)+t.date.slice(0,4):'',c.cats.find(k=>k.id===t.cat)?.name,c.g[s.id][t.id],t.w!==1?'Gewicht ×'+fmt(t.w,t.w%1?1:0):''].filter(Boolean).join(' · ');return}
+  const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b)}});
+document.addEventListener('input',e=>{
+  const el=e.target,c=cur();if(!c)return;
+  if(el.classList.contains('gi')){(c.g[el.dataset.s]??={})[el.dataset.t]=el.value.trim();el.classList.toggle('bad',Number.isNaN(parse(el.value,c.sys)));touch(c);upd(c)}
+  else if(el.classList.contains('pi')&&P){P.tmp[el.dataset.s][+el.dataset.i]=el.value;const v=+el.value.replace(',','.');el.classList.toggle('bad',el.value.trim()!==''&&(!Number.isFinite(v)||v<0||v>P.t.parts[+el.dataset.i]));prow(el.dataset.s)}
+  else if(el.id==='cname'){c.name=el.value;touch(c);const t=$('.tabs [aria-current=true]');if(t)t.textContent=c.name||'Ohne Namen'}
+  else if(el.dataset.f==='kn'){c.cats.find(k=>k.id===el.dataset.c).name=el.value;touch(c);upd(c)}
+  else if(el.dataset.f==='kw'){c.cats.find(k=>k.id===el.dataset.c).w=Math.max(0,+el.value||0);touch(c);upd(c)}
+  else if(el.dataset.f==='note'){const s=c.stu.find(x=>x.id===el.dataset.s);if(s){s.note=el.value;S.noteDirty=true;touch(c)}}
+  else if(el.id==='md'&&el.value){S.md=el.value;rMit(c)}
+  else if(el.id==='fd'&&el.value){S.fd=el.value;rFehl(c)}
+  else if(el.id==='fh'){S.fh=Math.max(1,Math.min(10,Math.round(+el.value)||1))}
+  else if(el.id==='sr'||el.id==='sc'){const v=Math.round(+el.value);if(v>=1&&v<=10){c.seat[el.id==='sr'?'r':'c']=v;touch(c);rSitz(c)}}});
+document.addEventListener('keydown',e=>{
+  const t=e.target;
+  if(e.key==='Enter'&&(t.classList?.contains('gi')||t.classList?.contains('pi'))){e.preventDefault();
+    const sel=t.classList.contains('gi')?`.gi[data-t="${t.dataset.t}"]`:`.pi[data-i="${t.dataset.i}"]`,all=$$(sel),i=all.indexOf(t);(all[i+(e.shiftKey?-1:1)]||t).focus();return}
+  if(dlg.open&&shown&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!t.matches('input,textarea,select')){e.preventDefault();A.stunav({dataset:{d:e.key==='ArrowLeft'?-1:1}})}});
+document.addEventListener('focusin',e=>{if(e.target.classList?.contains('gi')||e.target.classList?.contains('pi'))e.target.select()});
+document.addEventListener('dragstart',e=>{const el=e.target.closest?.('[draggable][data-s]');if(el){e.dataTransfer.setData('text/plain',el.dataset.s);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{const s=e.target.closest?.('.seat');if(s){e.preventDefault();s.classList.add('drop')}});
+document.addEventListener('dragleave',e=>{e.target.closest?.('.seat')?.classList.remove('drop')});
+document.addEventListener('drop',e=>{const s=e.target.closest?.('.seat');if(!s)return;e.preventDefault();s.classList.remove('drop');const sid=e.dataTransfer.getData('text/plain'),c=cur();if(sid&&c.stu.some(x=>x.id===sid))place(c,sid,s.dataset.k)});
+$('#imp').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text()),list=Array.isArray(j)?j:j.classes;if(!Array.isArray(list))throw 0;
+    let n=0;for(const c of list){if(!c||!c.id||!Array.isArray(c.stu)||!Array.isArray(c.cats)||!Array.isArray(c.tasks))continue;fix(c);c.demo=false;S.classes=S.classes.filter(x=>x.id!==c.id);S.classes.push(c);S.cur=c.id;touch(c);n++}
+    S.classes=S.classes.filter(c=>!c.demo);render();status(n+' Klasse'+(n===1?'':'n')+' eingespielt')}
+  catch(err){status('Diese Datei ist keine Notenbuch-Sicherung',true)}});
+
+/* ---------- Start ---------- */
+function ensure(){S.classes.forEach(fix);if(!S.classes.length)S.classes=[demo()];if(!cur())S.cur=S.classes[0].id}
+try{S.classes=JSON.parse(localStorage.getItem(LS)||'[]');S.cur=localStorage.getItem(LSC)}catch(e){S.classes=[]}
+ensure();render();
+(async()=>{
+  const use=window.claude?.use;
+  if(!use){setMode('file');status('Gespeichert auf diesem Gerät');return}
+  const timer=setTimeout(()=>{status('Keine Verbindung – Daten nur in diesem Browser',true);if(mode==='pending')setMode('local')},10000);
+  try{
+    use('downloads').then(x=>{dl=x}).catch(()=>{});
+    db=await use('db');const u=await use('user');
+    if(!db||!u){clearTimeout(timer);db=null;setMode('local');status('Nur in diesem Browser gespeichert',true);return}
+    uid=await u.id();if(!uid){clearTimeout(timer);db=null;setMode('local');status('Nur in diesem Browser gespeichert',true);return}
+    let canW=null;try{canW=await u.can('data.write')}catch(e){}
+    const snap=await db.collection('data/users/'+uid).get();clearTimeout(timer);
+    const remote=snap.docs.map(d=>JSON.parse(JSON.stringify(d.data())));
+    if(!remote.length&&snap.metadata?.fromCache){setMode('local');status('Offline – Daten nur in diesem Browser',true);return}
+    if(canW===false){setMode('local');status('Nur in diesem Browser gespeichert',true);if(!remote.length)return}else setMode('cloud');
+    const map=new Map(remote.map(c=>[c.id,c]));
+    for(const c of S.classes){if(c.demo)continue;const r=map.get(c.id);if(!r||(c.upd||0)>(r.upd||0)){map.set(c.id,c);push(c)}}
+    const curDemo=S.classes.find(c=>c.demo);
+    S.classes=[...map.values()].sort((a,b)=>(a.created||0)-(b.created||0));
+    if(!S.classes.length&&curDemo)S.classes=[curDemo];
+    ensure();if(!dlg.open)render();status('Gespeichert');
+  }catch(e){clearTimeout(timer);db=null;setMode('local');status('Nur in diesem Browser gespeichert',true)}
+})();
+
+/* ---------- Web-App (GitHub Pages) ---------- */
+if(!window.claude?.use){
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const b=$('#inst'),solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let ev=null;
+  const safari=/^((?!chrome|chromium|android|crios|fxios|edg|opr).)*safari/i.test(navigator.userAgent),ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!solo){b.hidden=false;b.textContent='Als App installieren'}});
+  addEventListener('appinstalled',()=>{b.hidden=true;status('Als App installiert')});
+  b.onclick=async()=>{
+    if(ev){ev.prompt();try{await ev.userChoice}catch(e){}ev=null;b.hidden=true;return}
+    ask('Als App installieren',ios?'<p style="margin:0">Tippe in Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) und dann auf <b>Zum Home-Bildschirm</b>.</p>':'<p style="margin:0">Wähle in Safari oben im Menü <b>Ablage → Zum Dock hinzufügen</b>. Danach startest du das Notenbuch wie jedes andere Programm.</p>','Verstanden',null,{noCancel:true})};
+  if(!solo&&location.protocol==='https:'&&safari){b.hidden=false;b.textContent='Als App installieren'}
+}
+
+/* ---------- Desktop-App ---------- */
+function appIcon(){
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+  const r=(a,b,w,h,q)=>{x.beginPath();x.moveTo(a+q,b);x.arcTo(a+w,b,a+w,b+h,q);x.arcTo(a+w,b+h,a,b+h,q);x.arcTo(a,b+h,a,b,q);x.arcTo(a,b,a+w,b,q);x.closePath()};
+  const g=x.createLinearGradient(20,20,236,236);g.addColorStop(0,'#2a6650');g.addColorStop(.55,'#1f4d3a');g.addColorStop(1,'#4a3426');
+  r(20,20,216,216,50);x.fillStyle=g;x.fill();
+  x.fillStyle='rgba(255,255,255,.96)';r(78,62,100,132,12);x.fill();
+  x.fillStyle='#1f4d3a';x.font='700 64px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('1',128,118);
+  x.fillStyle='rgba(74,52,38,.35)';[154,168].forEach(y=>{r(96,y,64,6,3);x.fill()});
+  return cv.toDataURL('image/png')}
+(async()=>{
+  const use=window.claude?.use;if(!use)return;let d=null;try{d=await use('desktop')}catch(e){}
+  if(!d)return;
+  if(d.window){
+    document.documentElement.classList.add('app');let mac=false;
+    try{mac=await d.os.platform()==='darwin'}catch(e){}
+    if(mac)document.documentElement.classList.add('mac');
+    d.app?.dock?.setIcon(appIcon()).catch(()=>{});
+    let once=false;try{once=!!sessionStorage.getItem('nb.win')}catch(e){}
+    if(mac&&!once){try{sessionStorage.setItem('nb.win','1')}catch(e){}
+      try{const o=await d.window.getOptions();if(o?.applied?.titleBarStyle!=='hiddenInset')await d.window.setOptions({titleBarStyle:'hiddenInset',dragHeight:60,minWidth:760,minHeight:560})}catch(e){}}
+    return}
+  const b=$('#inst');
+  const offer=st=>{if(st==='opened'||st==='cancelled')return;const open=st==='installed'&&d.install.open;
+    if(open||st==='available'){b.hidden=false;b.textContent=open?'In der App öffnen':'Als App installieren';b.onclick=()=>d.install[open?'open':'request']().then(offer,()=>{})}else b.hidden=true};
+  try{offer(await d.install.state())}catch(e){}
+})();
+}
+</script>
+</body>
+</html>
