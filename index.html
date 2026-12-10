@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notenbuch</title>
 <meta name="claude:search" content="Ein digitales Notenbuch für Lehrkräfte: Klassen anlegen, schriftliche und mündliche Leistungen pro Halbjahr erfassen, Bereiche gewichten und Endnoten automatisch berechnen, in Noten 1–6 oder Punkten 0–15. Dazu Notenspiegel, Punkte-Rechner mit Notenschlüssel, Mitarbeit per Plus und Minus, Fehlzeiten, Sitzplan, Notenverlauf pro Person und ein Übergabe-Bogen zum Drucken. Ruhiges Apple-ähnliches Design in dunklem Grün und Braun; auch Notenrechner, Notenverwaltung oder Lehrerkalender genannt.">
+<!-- ===== HIER DEINE ANGABEN FÜR IMPRESSUM UND DATENSCHUTZ EINTRAGEN ===== -->
+<script>
+window.NB_IMPRESSUM = {
+  name:   "[Vorname Nachname]",
+  street: "[Straße Hausnummer]",
+  city:   "[PLZ Ort]",
+  mail:   "[E-Mail-Adresse]",
+  stand:  "Dezember 2026"
+};
+</script>
+<!-- ======================================================================= -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f4d3a">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -184,6 +195,8 @@ tfoot td{color:var(--mut);font-size:13px;height:40px;font-variant-numeric:tabula
 <style>
 .foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
 .foot .card{padding:20px 22px}.foot h3{font-size:16px;margin-bottom:8px}.foot p{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.legal{text-align:center;font-size:13px;color:var(--mut);margin:0}.legal button{min-height:36px;padding:0 8px;font-size:13px;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
+.lg2 h4{font-size:15px;margin:14px 0 4px;color:var(--ink)}.lg2 p,.lg2 li{font-size:14px;color:var(--mut);margin:0 0 6px;line-height:1.5}.lg2 ul{margin:0 0 6px;padding-left:20px}.lg2 a{color:var(--green)}.lg2 address{font-style:normal;font-size:14px;color:var(--ink);line-height:1.5}
 .foot .row button,.foot .row label{min-height:38px!important;padding:0 12px!important;font-size:15px}.foot code{background:var(--fill);padding:1px 6px;border-radius:6px;font-size:13px;color:var(--ink)}.foot .row{margin-top:10px;gap:8px}
 </style>
 <section class="foot">
@@ -192,6 +205,7 @@ tfoot td{color:var(--mut);font-size:13px;height:40px;font-variant-numeric:tabula
   <div class="card"><h3>Sicherung</h3><p id="sectxt">Deine Daten sind nur für dich sichtbar. Lade trotzdem ab und zu eine Sicherung herunter und kläre mit der Schule, wo Notendaten liegen dürfen.</p>
     <div class="row"><button class="sec" data-act="backup">Sicherung laden</button><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="ghost" data-act="delclass" style="color:var(--warn)">Klasse löschen</button></div></div>
 </section>
+<p class="legal"><button data-act="legal">Impressum &amp; Datenschutz</button> · <button data-act="legal" data-v="nutzung">Hinweise für Lehrkräfte</button></p>
 </main>
 
 <style>
@@ -612,6 +626,24 @@ ensure();render();
     ensure();if(!dlg.open)render();status('Gespeichert');
   }catch(e){clearTimeout(timer);db=null;setMode('local');status('Nur in diesem Browser gespeichert',true)}
 })();
+
+/* ---------- Impressum & Datenschutz ---------- */
+A.legal=b=>{
+  const I=window.NB_IMPRESSUM||{},v=k=>esc(I[k]||''),who=`<address>${v('name')}<br>${v('street')}<br>${v('city')}<br>E-Mail: ${v('mail')}</address>`;
+  const nutzung=`<h4>Wer für die Schülerdaten verantwortlich ist</h4><p>Was du in das Notenbuch einträgst, verarbeitest du als Lehrkraft für deine Schule. Verantwortlich für diese Daten ist deine Schule beziehungsweise du selbst – nicht der Anbieter dieser App. Die App überträgt diese Daten nirgendwohin.</p>
+   <h4>Genehmigung der Schulleitung</h4><p>In Hessen dürfen Lehrkräfte personenbezogene Daten von Schülerinnen und Schülern auf privaten Geräten nur nach schriftlicher Genehmigung der Schulleitung verarbeiten. Kläre das bitte, bevor du echte Noten einträgst. In anderen Bundesländern gelten ähnliche Regeln.</p>
+   <h4>Sicherungen</h4><p>Alles liegt nur im Browser dieses Geräts. Lade regelmäßig eine Sicherung herunter und bewahre sie geschützt auf. Lösche Daten, wenn du sie nicht mehr brauchst, zum Beispiel über „Klasse löschen“.</p>
+   <h4>Ohne Gewähr</h4><p>Das Notenbuch ist ein kostenloses, privates Hilfsmittel. Die berechneten Schnitte und gerundeten Noten sind Vorschläge. Die Notenfestsetzung bleibt pädagogische Entscheidung der Lehrkraft; prüfe Ergebnisse vor der Übernahme ins Zeugnis.</p>`;
+  const body=`<div class="lg2">${b.dataset.v==='nutzung'?nutzung:`
+   <h4>Impressum</h4><p>Privates, nicht-kommerzielles Angebot. Verantwortlich:</p>${who}
+   <h4>Datenschutz auf einen Blick</h4><p>Das Notenbuch speichert alles, was du einträgst (Klassen, Namen, Noten, Notizen), <b>ausschließlich lokal im Speicher deines Browsers</b> auf deinem Gerät. Diese Daten werden weder an mich noch an Dritte übertragen. Es gibt keine Anmeldung, keine Cookies, kein Tracking und keine Analysedienste. Schriften und Programmteile werden nicht von fremden Servern nachgeladen.</p>
+   <h4>Verantwortlicher</h4>${who}
+   <h4>Hosting über GitHub Pages</h4><p>Die Dateien dieser App liegen bei GitHub Pages, einem Dienst der GitHub, Inc. (USA). Wenn du die Seite aufrufst, verarbeitet GitHub technisch notwendige Daten wie deine IP-Adresse, Datum und Uhrzeit sowie Angaben zum Browser, etwa um die Seite auszuliefern und den Dienst abzusichern. Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren und zuverlässigen Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO). Dabei können Daten in die USA übermittelt werden. Mehr dazu, auch zu den Garantien für diese Übermittlung, steht in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+   <h4>Lokal gespeicherte Daten</h4><p>Die App legt ihre Daten im lokalen Speicher deines Browsers ab und speichert ihre eigenen Dateien für die Offline-Nutzung. Du kannst alles jederzeit löschen: in der App über „Klasse löschen“ oder in den Browser-Einstellungen über „Website-Daten löschen“. Sicherungsdateien, die du herunterlädst, liegen in deiner Verantwortung.</p>
+   <h4>Deine Rechte</h4><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung, auf Widerspruch und auf Datenübertragbarkeit (Art. 15–21 DSGVO). Da ich selbst keine Daten von dir erhalte, betrifft das vor allem die Verarbeitung durch GitHub. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Hessischen Beauftragten für Datenschutz und Informationsfreiheit.</p>
+   <h4>Haftung</h4><p>Kostenloses Hilfsmittel ohne Gewähr. Berechnete Noten sind Vorschläge; die Entscheidung trifft die Lehrkraft.</p>
+   <p style="margin-top:10px">Stand: ${v('stand')}</p>`}</div>`;
+  ask(b.dataset.v==='nutzung'?'Hinweise für Lehrkräfte':'Impressum & Datenschutz',body,'Schließen',null,{wide:true,noCancel:true})};
 
 /* ---------- Web-App (GitHub Pages) ---------- */
 if(!window.claude?.use){
