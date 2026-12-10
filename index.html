@@ -8,10 +8,10 @@
 <!-- ===== HIER DEINE ANGABEN FÜR IMPRESSUM UND DATENSCHUTZ EINTRAGEN ===== -->
 <script>
 window.NB_IMPRESSUM = {
-  name:   "[Vorname Nachname]",
+  name:   "Linus Anderl",
   street: "[Straße Hausnummer]",
   city:   "[PLZ Ort]",
-  mail:   "[E-Mail-Adresse]",
+  mail:   "notenbuch@gmx.net",
   stand:  "Dezember 2026"
 };
 </script>
@@ -205,7 +205,7 @@ tfoot td{color:var(--mut);font-size:13px;height:40px;font-variant-numeric:tabula
   <div class="card"><h3>Sicherung</h3><p id="sectxt">Deine Daten sind nur für dich sichtbar. Lade trotzdem ab und zu eine Sicherung herunter und kläre mit der Schule, wo Notendaten liegen dürfen.</p>
     <div class="row"><button class="sec" data-act="backup">Sicherung laden</button><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="ghost" data-act="delclass" style="color:var(--warn)">Klasse löschen</button></div></div>
 </section>
-<p class="legal"><button data-act="legal">Impressum &amp; Datenschutz</button> · <button data-act="legal" data-v="nutzung">Hinweise für Lehrkräfte</button></p>
+<p class="legal"><button data-act="feedback">Feedback geben</button> · <button data-act="legal">Impressum &amp; Datenschutz</button> · <button data-act="legal" data-v="nutzung">Hinweise für Lehrkräfte</button></p>
 </main>
 
 <style>
@@ -626,6 +626,26 @@ ensure();render();
     ensure();if(!dlg.open)render();status('Gespeichert');
   }catch(e){clearTimeout(timer);db=null;setMode('local');status('Nur in diesem Browser gespeichert',true)}
 })();
+
+/* ---------- Feedback ---------- */
+const NB_VERSION='1.1';
+const fbMail=()=>{const m=String((window.NB_IMPRESSUM||{}).mail||'');return /^[^\s@\[\]]+@[^\s@]+\.[^\s@]+$/.test(m)?m:''};
+function fbText(f){
+  const info=f.get('info')?`\n\n---\nNotenbuch ${NB_VERSION} · ${navigator.userAgent}${matchMedia('(display-mode: standalone)').matches?' · installiert':''}`:'';
+  return{subj:'Notenbuch-Feedback: '+f.get('k'),body:String(f.get('t')||'').trim()+info}}
+A.feedback=()=>{
+  const m=fbMail();if(!m){status('Feedback-Adresse fehlt noch im Impressum',true);return}
+  ask('Feedback geben',`<p class="hint">Fehler gefunden, Idee oder Lob? Schreib kurz, was dir auffällt. Die Nachricht geht per E-Mail an <b>${esc(m)}</b>.</p>
+   <label>Worum geht es?<select name="k"><option>Fehler</option><option>Idee</option><option>Lob</option><option>Sonstiges</option></select></label>
+   <label>Deine Nachricht<textarea name="t" required placeholder="Was ist passiert, was hast du erwartet? Oder: Was würde dir die Arbeit erleichtern?"></textarea></label>
+   <p class="hint" style="color:var(--brown)">Bitte keine Namen oder Noten von Schüler:innen ins Feedback schreiben.</p>
+   <label class="ck"><input type="checkbox" name="info" checked> Version und Browser mitsenden (hilft bei Fehlern)</label>
+   <button type="button" class="ghost" data-act="fbcopy" style="justify-self:start">Kein Mailprogramm? Text kopieren</button>`,'E-Mail öffnen',f=>{
+    const {subj,body}=fbText(f);location.href='mailto:'+m+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+    status('E-Mail-Programm wird geöffnet …')})};
+A.fbcopy=async()=>{const f=new FormData($('#dlgf'));if(!String(f.get('t')||'').trim()){$('#dlgb [name=t]').focus();return}
+  const {subj,body}=fbText(f);
+  try{await navigator.clipboard.writeText(subj+'\n\n'+body);$('#dlgt').textContent='Kopiert – jetzt an '+fbMail()+' schicken'}catch(e){$('#dlgt').textContent='Kopieren ging nicht – bitte Text markieren und kopieren'}};
 
 /* ---------- Impressum & Datenschutz ---------- */
 A.legal=b=>{
